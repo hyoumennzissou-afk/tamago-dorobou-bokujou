@@ -1184,7 +1184,9 @@ tapBtn($('bookBtn'),()=>{SFX.tap();openDex();});
 tapBtn($('dexX'),()=>{SFX.tap();showOv('dexOv',false);state='play';});
 // ワープ
 function openWarp(from){
- if(state!=='play') return; state='warp'; clearInput();
+ if(state!=='play') return;
+ if(carry){SFX.err(); toast('<span class="big">🥚</span>たまごを もって ワープできないよ',2.2); return;}
+ state='warp'; clearInput();
  const g=$('wgrid'); g.innerHTML='';
  for(let i=0;i<NZ;i++){
   const b=document.createElement('button'); const ok=reached.has(i); b.className='wbtn'+(ok?'':' lock')+(i===from?' here':'');
@@ -1198,6 +1200,7 @@ function openWarp(from){
  showOv('warpOv',true);
 }
 function warpTo(i){
+ if(carry) return;
  const f=FLAGS.find(q=>q.i===i);
  showOv('warpOv',false); state='play';
  p.x=f.x+40; p.y=f.y-p.h; p.vx=p.vy=0; p.dir=1; p.plat=null; standLock='f'+i;
