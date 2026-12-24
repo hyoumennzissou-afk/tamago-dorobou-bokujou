@@ -22,8 +22,8 @@ button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;us
 .hudL{position:absolute;top:calc(var(--st) + 6px);left:calc(var(--sl) + 8px);display:flex;flex-direction:column;gap:5px;z-index:5;pointer-events:none}
 .row{display:flex;gap:6px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);border-radius:999px;padding:3px 11px;font-weight:900;font-size:18px;color:#6a4214;box-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
-#hearts{gap:1px;padding:3px 9px}
-#hearts span{font-size:21px;line-height:1;color:#ff4d6d;text-shadow:0 1px 0 #b3123a}
+#hearts{display:grid;grid-template-columns:repeat(6,18px);gap:1px 2px;padding:4px 10px;border-radius:18px}
+#hearts span{font-size:18px;line-height:1.15;text-align:center;color:#ff4d6d;text-shadow:0 1px 0 #b3123a}
 #hearts span.e{color:#ddd3d6;text-shadow:none}
 #hearts.hit{animation:hit .4s}
 @keyframes hit{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -170,8 +170,8 @@ const zoneAt=x=>{for(let i=NZ-1;i>=0;i--) if(x>=ZB[i]) return i; return 0;};
 const AREA=['ぼくじょう','はじまりの草原','きのこの森','ぷるぷる沼','こおりの洞くつ','がけっぷち渓谷','くものうえ','虹の頂上'];
 const HATCH=[3,6,10,15,20,25,30], RATE=[2,3,4,6,8,11,14], SELL_E=[8,14,22,34,50,72,100], SELL_A=[20,35,55,80,110,160,220], RESP=[6,9,12,15,20,25,30];
 const BONUS=[100,150,250,400,600,900,1500];
-const COST={spd:[30,60,120,240,450,850,1500,2600,4200],jmp:[40,80,160,320,600,1100,2000],cap:[25,50,110,220,420,800,1400,2400,3800],hp:[60,160,400,1000]};
-const MAXLV={spd:10,jmp:8,cap:10,hp:5};
+const COST={spd:[30,60,120,240,450,850,1500,2600,4200],jmp:[40,80,160,320,600,1100,2000],cap:[25,50,110,220,420,800,1400,2400,3800],hp:[60,160,400,1000,1600,2600,4200,6800,11000]};
+const MAXLV={spd:10,jmp:8,cap:10,hp:10};
 const spdOf=l=>{const t=(l-1)/9;return 180+160*(1-(1-t)*(1-t));};
 // ジャンプ：届く高さがLvごとに約8pxずつ均等に伸びる（440→580px/s）
 const H1=440*440/(2*GRAV), H8=580*580/(2*GRAV);
