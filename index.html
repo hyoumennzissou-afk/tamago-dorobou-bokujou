@@ -943,6 +943,8 @@ function update(dt){
   } else pick=null;
  } else pick=null;
  for(const n of nests){ if(n.st==='resp'){n.t-=dt; if(n.t<=0){n.st='egg'; n.v=Math.random()<.5?0:1;}} }
+ // 牧場でハート回復
+ if(cx<FARM_X-10&&!fade&&hearts<hpOf(lv.hp)){hearts=hpOf(lv.hp); updHUD(); SFX.pick(); burst(cx,p.y-16,12,['#ff8fab','#fff','#ffd6e0']); toast('<span class="big">❤️</span>ハート かいふく！',1.8);}
  // 牧場に置く
  if(fullCD>0) fullCD-=dt;
  if(carry&&cx<FARM_X-10&&!fade){
