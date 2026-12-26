@@ -22,8 +22,8 @@ button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;us
 .hudL{position:absolute;top:calc(var(--st) + 6px);left:calc(var(--sl) + 8px);display:flex;flex-direction:column;gap:5px;z-index:5;pointer-events:none}
 .row{display:flex;gap:6px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);border-radius:999px;padding:3px 11px;font-weight:900;font-size:18px;color:#6a4214;box-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap}
-#hearts{display:grid;grid-template-columns:repeat(10,15px);gap:1px 2px;padding:4px 10px;border-radius:18px}
-#hearts span{font-size:15px;line-height:1.15;text-align:center;color:#ff4d6d;text-shadow:0 1px 0 #b3123a}
+#hearts{display:grid;grid-template-columns:repeat(12,13px);gap:1px 2px;padding:4px 10px;border-radius:18px}
+#hearts span{font-size:13px;line-height:1.15;text-align:center;color:#ff4d6d;text-shadow:0 1px 0 #b3123a}
 #hearts span.e{color:#ddd3d6;text-shadow:none}
 #hearts.hit{animation:hit .4s}
 @keyframes hit{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -170,13 +170,13 @@ const zoneAt=x=>{for(let i=NZ-1;i>=0;i--) if(x>=ZB[i]) return i; return 0;};
 const AREA=['ぼくじょう','はじまりの草原','きのこの森','ぷるぷる沼','こおりの洞くつ','がけっぷち渓谷','くものうえ','虹の頂上','とさか丘陵','そよ風の鳥かご森','こおりのしろくま平原','ほのおの番犬洞','竜の巣山'];
 const HATCH=[3,6,10,15,20,25,30,35,40,45,50,60], RATE=[2,3,4,6,8,11,14,18,23,29,37,47], SELL_E=[8,14,22,34,50,72,100,140,190,260,360,500], SELL_A=[20,35,55,80,110,160,220,300,420,580,800,1100], RESP=[6,9,12,15,20,25,30,35,40,45,50,60];
 const BONUS=[100,150,250,400,600,900,1500,2000,2600,3400,4500,6000,10000];
-const COST={spd:[30,60,120,240,450,850,1500,2600,4200],jmp:[40,80,160,320,600,1100,2000,3600,6500],cap:[25,50,110,220,420,800,1400,2400,3800],hp:[60,160,400,1000,1600,2600,4200,6800,11000,18000,29000,47000,76000,123000,199000,323000,523000]};
-const MAXLV={spd:10,jmp:10,cap:10,hp:18};
+const COST={spd:[30,60,120,240,450,850,1500,2600,4200],jmp:[40,80,160,320,600,1100,2000,3600,6500],cap:[25,50,110,220,420,800,1400,2400,3800,6000,9500,15000,24000,38000],hp:[60,160,400,1000,1600,2600,4200,6800,11000,18000,29000,47000,76000,123000,199000,323000,523000,847000,1372000,2222000,3600000]};
+const MAXLV={spd:10,jmp:10,cap:15,hp:22};
 const spdOf=l=>{const t=(l-1)/9;return 180+160*(1-(1-t)*(1-t));};
 // ジャンプ：届く高さがLvごとに約8pxずつ均等に伸びる（Lv8までは従来どおり、Lv10で約145px）
 const H1=440*440/(2*GRAV), H8=580*580/(2*GRAV);
 const jmpOf=l=>Math.sqrt(2*GRAV*(H1+(H8-H1)*(l-1)/7));
-const capOf=l=>Math.round(5+19*(l-1)/9);
+const capOf=l=>l<=10?Math.round(5+19*(l-1)/9):24+(l-10)*2;
 const hpOf=l=>2+l;
 const RB=['#ff5e7e','#ffb347','#fff35c','#6ee07a','#5ec8ff','#b57bff'];
 const KEY='tamagoDorobouBokujou_v2', OLDKEY='tamagoDorobouBokujou_v1';
@@ -298,11 +298,22 @@ const nests=NESTS.map(([x,y])=>({x,y,r:Math.max(0,zoneAt(x)-1),v:srand()<.5?0:1,
 const guards=GUARDS.map(g=>Object.assign({z:zoneAt(g.a),x:(g.a+g.b)/2,dir:srand()<.5?-1:1,react:0,rcd:0,hy:0,hvy:0,alert:0,ht:srand()*2},g));
 const input={pl:false,pr:false,kl:false,kr:false,jb:0};
 const animalsN=()=>farm.reduce((n,it)=>n+(it.k==='a'?1:0),0);
+const activeN=()=>farm.reduce((n,it)=>n+((it.k==='a'||!it.w)?1:0),0);
+const waitN=()=>farm.reduce((n,it)=>n+((it.k==='e'&&it.w)?1:0),0);
+function promoteWaiting(){
+ let moved=false;
+ while(activeN()<capOf(lv.cap)){
+  const it=farm.find(q=>q.k==='e'&&q.w); if(!it) break;
+  it.w=false; it.t=0; moved=true;
+  burst(it.x,EGG_Y-14,12,['#fff','#ffe14d','#9fe4ff']);
+ }
+ if(moved){SFX.place(); toast('<span class="big">🥚</span>まちあいの たまごが ふかしはじめたよ',2.4); save();}
+}
 
 /* ===== 保存 ===== */
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify({coins,lv,dex:[...dex],muted,unl:[...unlocked],reached:[...reached],rew:[...rewards],
-  farm:farm.map(it=>it.k==='e'?{k:'e',r:it.r,v:it.v,t:+it.t.toFixed(2),x:Math.round(it.x)}:{k:'a',sp:it.sp,x:Math.round(it.x)})}));}catch(e){}
+  farm:farm.map(it=>it.k==='e'?{k:'e',r:it.r,v:it.v,t:+it.t.toFixed(2),x:Math.round(it.x),w:it.w?1:0}:{k:'a',sp:it.sp,x:Math.round(it.x)})}));}catch(e){}
 }
 function load(){
  try{
@@ -321,10 +332,10 @@ function load(){
   muted=!!d.muted; unlocked=new Set((d.unl||[]).filter(id=>GATES.some(g=>g.id===id))); reached=new Set((d.reached||[0]).filter(i=>i>=0&&i<NZ)); reached.add(0); rewards=new Set((d.rew||[]).filter(r=>r>=0&&r<=12));
   farm=[];
   (d.farm||[]).forEach(it=>{
-   if(it.k==='e'&&it.r>=0&&it.r<=11) farm.push({k:'e',r:it.r,v:it.v|0,t:Math.max(0,+it.t||0),x:+it.x||400});
+   if(it.k==='e'&&it.r>=0&&it.r<=11) farm.push({k:'e',r:it.r,v:it.v|0,t:Math.max(0,+it.t||0),x:+it.x||400,w:!!it.w});
    else if(it.k==='a'&&SPECIES[it.sp]) farm.push(newAnimal(it.sp,+it.x||400));
   });
-  farm=farm.slice(0,capOf(lv.cap));
+  farm=farm.slice(0,capOf(lv.cap)+12); // 待機中の卵ぶんも保持
  }catch(e){}
 }
 function newAnimal(sp,x){return {k:'a',sp,x:Math.min(1250,Math.max(250,x)),y:GROUND,vx:(srand()<.5?-1:1)*(20+srand()*25),vy:0,dir:1,ph:srand()*6,turn:1+srand()*3,ct:srand(),pop:0};}
@@ -952,13 +963,13 @@ function drawParts(c){
 /* ===== HUD ===== */
 let hudKey='';
 function updHUD(){
- const mx=hpOf(lv.hp), cap=capOf(lv.cap), k=hearts+'/'+mx+'|'+coins+'|'+farm.length+'/'+cap;
+ const mx=hpOf(lv.hp), cap=capOf(lv.cap), wn=waitN(), k=hearts+'/'+mx+'|'+coins+'|'+activeN()+'/'+cap+'|'+wn;
  if(k===hudKey) return; hudKey=k;
  let h=''; for(let i=0;i<mx;i++) h+=`<span class="${i<hearts?'':'e'}">♥</span>`;
  $('hearts').innerHTML=h;
  $('coinTxt').textContent=coins.toLocaleString();
- $('farmTxt').textContent=farm.length+'/'+cap;
- $('farmPill').classList.toggle('full',farm.length>=cap);
+ $('farmTxt').textContent=activeN()+'/'+cap+(wn?' +🥚'+wn:'');
+ $('farmPill').classList.toggle('full',activeN()>=cap);
 }
 let toastTO=0;
 function toast(html,dur){const t=$('toast');t.innerHTML=html;t.classList.add('show');clearTimeout(toastTO);toastTO=setTimeout(()=>t.classList.remove('show'),(dur||2.2)*1000);}
@@ -1033,7 +1044,7 @@ function trySell(){
  if(!sellItem) return;
  const i=farm.indexOf(sellItem);
  if(i>=0){const v=sellPrice(sellItem); farm.splice(i,1); coins+=v; burst(sellItem.x,sellItem.k==='e'?EGG_Y-14:GROUND-20,14,['#ffd21f','#fff']); addTxt(sellItem.x,GROUND-50,'+'+v,'#ffcf33',22); SFX.bigcoin(); save();}
- closeSell();
+ closeSell(); promoteWaiting();
 }
 function stations(){
  const a=[{k:'up',x:SIGN_X,y:GROUND,id:'up'}];
@@ -1111,10 +1122,12 @@ function update(dt){
  // 牧場に置く
  if(fullCD>0) fullCD-=dt;
  if(carry&&cx<FARM_X-10&&!fade){
-  if(farm.length<capOf(lv.cap)){
-   const x=placeSlot(); farm.push({k:'e',r:carry.r,v:carry.v,t:0,x});
+  if(activeN()<capOf(lv.cap)||waitN()<12){
+   const waiting=activeN()>=capOf(lv.cap);
+   const x=placeSlot(); farm.push({k:'e',r:carry.r,v:carry.v,t:0,x,w:waiting});
    const n=nests[carry.n]; n.st='resp'; n.t=RESP[carry.r]; carry=null;
    SFX.place(); burst(x,EGG_Y-14,12,['#fff','#ffe14d','#9fe4ff']); save();
+   if(waiting) toast('<span class="big">🥚💤</span>いっぱいだから まちあい中だよ',2.6);
   } else if(fullCD<=0){ fullCD=4; SFX.err(); toast('<span class="big">🐾👆</span>いらない どうぶつを ながおし して うろう',3.2); }
  }
  // 旗の到達
@@ -1163,8 +1176,10 @@ function update(dt){
   }
  }
  // 牧場
+ promoteWaiting();
  const ripe=[];
  for(const it of farm){
+  if(it.k==='e'&&it.w) continue;
   if(it.k==='e'){ const wasRipe=it.t>=HATCH[it.r]; it.t=Math.min(HATCH[it.r],it.t+dt); if(it.t>=HATCH[it.r]){ ripe.push(it); if(!wasRipe&&Math.abs(it.x-cx)>=38){ toast('<span class="big">🥚</span>たまごが かえるよ！',2.4); SFX.pick(); } } continue; }
   it.turn-=dt; if(it.turn<=0){it.turn=2+Math.random()*3; const r=Math.random(); it.vx=r<.2?0:(r<.6?-1:1)*(20+Math.random()*30);}
   it.x+=it.vx*dt; if(it.x<250){it.x=250;it.vx=Math.abs(it.vx);} if(it.x>1250){it.x=1250;it.vx=-Math.abs(it.vx);}
@@ -1206,9 +1221,11 @@ function render(){
  }
  for(const it of farm){
   if(it.k!=='e') continue;
-  const ready=it.t>=HATCH[it.r], wob=ready?Math.sin(T*18)*.18:0;
+  const ready=!it.w&&it.t>=HATCH[it.r], wob=ready?Math.sin(T*18)*.18:0;
   drawEgg(ctx,it.x,EGG_Y-4,it.r,it.v,1,wob,false);
-  if(!ready){ctx.save();ctx.globalAlpha=.85;ring(ctx,it.x,EGG_Y-17,19,it.t/HATCH[it.r],'#7cd36b');ctx.restore();}
+  if(it.w){ctx.save();ctx.globalAlpha=.8;ring(ctx,it.x,EGG_Y-17,19,1,'#b8c4d4');ctx.restore();
+   bubble(ctx,it.x,EGG_Y-44+Math.sin(T*3+it.x)*2,'💤','#7a8aa0');}
+  else if(!ready){ctx.save();ctx.globalAlpha=.85;ring(ctx,it.x,EGG_Y-17,19,it.t/HATCH[it.r],'#7cd36b');ctx.restore();}
   else bubble(ctx,it.x,EGG_Y-44+Math.sin(T*6)*3,'!','#ff5ea8');
  }
  for(const it of farm){
@@ -1287,7 +1304,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{if(press&&press.id===e.pointerId&&Math.hypot(e.clientX-press.sx,e.clientY-press.sy)>22) press=null;});
 cv.addEventListener('pointerup',e=>{
  if(!press||press.id!==e.pointerId) return;
- const it=press.it; if(press.t<.45&&it.k==='e'&&it.t>=HATCH[it.r]) hatch(it); else if(press.t<.45&&it.k==='a'){heartP(it.x,it.y-44);it.vy=-220;}
+ const it=press.it; if(press.t<.45&&it.k==='e'&&!it.w&&it.t>=HATCH[it.r]) hatch(it); else if(press.t<.45&&it.k==='a'){heartP(it.x,it.y-44);it.vy=-220;}
  press=null;
 });
 cv.addEventListener('pointercancel',()=>{press=null;});
@@ -1319,7 +1336,7 @@ function buildUp(){
   b.addEventListener('click',e=>{e.preventDefault();
    if(max){SFX.err();return;}
    if(coins<cost){SFX.err();b.animate([{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'none'}],{duration:250});return;}
-   coins-=cost; lv[k]++; if(k==='hp') hearts=hpOf(lv.hp); SFX.buy(); buildUp(); updHUD(); save();
+   coins-=cost; lv[k]++; if(k==='hp') hearts=hpOf(lv.hp); SFX.buy(); buildUp(); updHUD(); save(); if(k==='cap') promoteWaiting();
   });
   card.appendChild(b); g.appendChild(card);
  });
