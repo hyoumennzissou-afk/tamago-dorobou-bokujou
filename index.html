@@ -60,6 +60,15 @@ button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;us
 .buy:active{transform:translateY(3px);box-shadow:0 1px 0 #2e7d32}
 .buy.no{background:#c4c4c4;box-shadow:0 4px 0 #8d8d8d;color:#f4f4f4}
 .buy.max{background:#ffb300;box-shadow:0 4px 0 #c67c00}
+.frow{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:4px 10px;border-radius:16px;background:rgba(255,255,255,.75);min-width:430px}
+.frow .fname{font-weight:900;font-size:17px;color:#5b4a2f;flex:1;text-align:left}
+.frow .frate{font-weight:900;font-size:15px;color:#b8860b;white-space:nowrap}
+.frow .fstat{font-weight:900;font-size:14px;color:#7a8aa0;white-space:nowrap}
+.fsell{border:3px solid #fff;background:#ff8a5c;color:#fff;font-weight:900;font-size:16px;border-radius:999px;padding:8px 16px;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap}
+.fsort{display:flex;gap:8px;justify-content:center;margin:0 0 8px}
+.fsort button{border:3px solid #ffcf6b;background:#fff;color:#8a6d3b;font-weight:900;font-size:14px;border-radius:999px;padding:6px 14px}
+.fsort button.on{background:#ffcf6b;color:#5b4a2f}
+.fsum{font-weight:900;color:#8a6d3b;font-size:15px;margin:0 0 8px}
 .drow{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 6px;border-radius:16px;background:rgba(255,255,255,.6);clear:both}
 .drow.done{background:linear-gradient(90deg,#fff3b0,#ffe0f0)}
 .dlab{width:44px;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:900;color:#8a5a14}
@@ -112,6 +121,7 @@ button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;us
     <div class="row">
       <div class="pill"><span class="coin"></span><span id="coinTxt">0</span></div>
       <div class="pill" id="farmPill"><span class="eggi"></span><span id="farmTxt">0/5</span></div>
+      <button class="rbtn" id="farmBtn" aria-label="ぼくじょうのなかま">🐾</button>
       <button class="rbtn" id="bookBtn" aria-label="ずかん"><svg width="26" height="24" viewBox="0 0 26 24"><path d="M13 5C9 2 5 2 2 3v17c3-1 7-1 11 2 4-3 8-3 11-2V3c-3-1-7-1-11 2z" fill="#fff"/><path d="M13 5v17" stroke="#3d6fb6" stroke-width="2"/><ellipse cx="7.5" cy="11" rx="2.6" ry="3.3" fill="#ffd21f"/></svg></button>
     </div>
   </div>
@@ -133,6 +143,18 @@ button{font-family:inherit;touch-action:manipulation;-webkit-user-select:none;us
     <button class="x" id="dexX">✕</button>
     <div class="ptitle">📖 ずかん <span id="dexCnt"></span></div>
     <div id="dgrid"></div>
+  </div></div>
+
+  <div class="ov" id="farmOv"><div class="panel scroll" id="farmPanel">
+    <button class="x" id="farmX">✕</button>
+    <div class="ptitle">🐾 ぼくじょうの なかま <span id="farmCnt"></span></div>
+    <div class="fsum" id="farmSum"></div>
+    <div class="fsort" id="farmSort">
+      <button data-s="rate">コイン おおい順</button>
+      <button data-s="kind">しゅるい順</button>
+      <button data-s="new">あたらしい順</button>
+    </div>
+    <div id="fgrid"></div>
   </div></div>
 
   <div class="ov" id="warpOv"><div class="panel scroll">
@@ -1039,12 +1061,12 @@ function hatch(it){
  save();
 }
 const sellPrice=it=>it.k==='e'?SELL_E[it.r]:SELL_A[SPECIES[it.sp].r];
-let sellItem=null, sellTO=0;
+let sellItem=null, sellTO=0, sellFromList=false;
 function trySell(){
  if(!sellItem) return;
  const i=farm.indexOf(sellItem);
  if(i>=0){const v=sellPrice(sellItem); farm.splice(i,1); coins+=v; burst(sellItem.x,sellItem.k==='e'?EGG_Y-14:GROUND-20,14,['#ffd21f','#fff']); addTxt(sellItem.x,GROUND-50,'+'+v,'#ffcf33',22); SFX.bigcoin(); save();}
- closeSell(); promoteWaiting();
+ promoteWaiting(); closeSell();
 }
 function stations(){
  const a=[{k:'up',x:SIGN_X,y:GROUND,id:'up'}];
@@ -1364,6 +1386,43 @@ function openDex(){
 }
 tapBtn($('bookBtn'),()=>{SFX.tap();openDex();});
 tapBtn($('dexX'),()=>{SFX.tap();showOv('dexOv',false);state='play';});
+// ぼくじょうの なかま一覧
+let farmSort='rate';
+function openFarmList(){
+ if(state!=='play'&&state!=='sell') return; state='farm'; clearInput();
+ const animals=farm.filter(it=>it.k==='a'), eggs=farm.filter(it=>it.k==='e');
+ $('farmCnt').textContent=animals.length+'ひき';
+ const income=animals.reduce((n,it)=>n+RATE[SPECIES[it.sp].r],0);
+ $('farmSum').textContent='ぜんぶで 1びょうに '+income+' コイン'+(eggs.length?'　🥚たまご '+eggs.length+'こ':'');
+ document.querySelectorAll('#farmSort button').forEach(b=>b.classList.toggle('on',b.dataset.s===farmSort));
+ const g=$('fgrid'); g.innerHTML='';
+ const addRow=(it,icon,name,info)=>{
+  const row=document.createElement('div'); row.className='frow';
+  row.appendChild(icon);
+  const n=document.createElement('div'); n.className='fname'; n.textContent=name; row.appendChild(n);
+  const r=document.createElement('div'); r.className='frate'; r.textContent=info; row.appendChild(r);
+  const b=document.createElement('button'); b.className='fsell'; b.textContent='うる +'+sellPrice(it);
+  b.addEventListener('click',e=>{e.preventDefault(); openSell(it,true);});
+  row.appendChild(b); g.appendChild(row);
+ };
+ eggs.forEach(it=>{
+  const [c,x]=miniCanvas(54,48); drawEgg(x,27,44,it.r,it.v,1.5,0,false);
+  addRow(it,c,(it.r+1)+'の たまご',it.w?'💤 まちあい中':'ふか中 あと'+Math.max(0,Math.ceil(HATCH[it.r]-it.t))+'びょう');
+ });
+ let list=animals.slice();
+ if(farmSort==='rate') list.sort((a,b)=>RATE[SPECIES[b.sp].r]-RATE[SPECIES[a.sp].r]||a.sp-b.sp);
+ else if(farmSort==='kind') list.sort((a,b)=>a.sp-b.sp);
+ else list.reverse();
+ if(!list.length&&!eggs.length){const d=document.createElement('div');d.className='fsum';d.textContent='まだ だれも いないよ。たまごを とってこよう！';g.appendChild(d);}
+ list.forEach(it=>{
+  const sp=SPECIES[it.sp]; const [c,x]=miniCanvas(54,48); drawAnimal(x,it.sp,26,44,1.05,1,0,false);
+  addRow(it,c,sp.n,'1びょう '+RATE[sp.r]+' コイン');
+ });
+ showOv('farmOv',true);
+}
+tapBtn($('farmBtn'),()=>{SFX.tap();openFarmList();});
+tapBtn($('farmX'),()=>{SFX.tap();showOv('farmOv',false);state='play';});
+document.querySelectorAll('#farmSort button').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();farmSort=b.dataset.s;SFX.tap();state='play';openFarmList();}));
 // ワープ
 function openWarp(from){
  if(state!=='play') return;
@@ -1391,15 +1450,17 @@ function warpTo(i){
 }
 tapBtn($('warpX'),()=>{SFX.tap();showOv('warpOv',false);state='play';});
 // うる
-function openSell(it){
- state='sell'; sellItem=it; clearInput();
+function openSell(it,fromList){
+ state='sell'; sellItem=it; sellFromList=!!fromList; clearInput();
+ if(fromList) showOv('farmOv',false);
  const c=prepCanvas($('sellIcon'),120,100);
  if(it.k==='e') drawEgg(c,60,86,it.r,it.v,2.6,0,false); else drawAnimal(c,it.sp,56,90,2,1,0,false);
  $('sellPrice').textContent='+'+sellPrice(it);
  const y=$('sellYes'); y.disabled=true; clearTimeout(sellTO); sellTO=setTimeout(()=>{y.disabled=false;},300);
  showOv('sellOv',true); SFX.tap();
 }
-function closeSell(){showOv('sellOv',false); sellItem=null; state='play'; updHUD();}
+function closeSell(){showOv('sellOv',false); sellItem=null; updHUD();
+ if(sellFromList){sellFromList=false; openFarmList();} else state='play';}
 tapBtn($('sellYes'),()=>{if($('sellYes').disabled) return; trySell();});
 tapBtn($('sellNo'),()=>{SFX.tap();closeSell();});
 // コンプリートのごほうび
