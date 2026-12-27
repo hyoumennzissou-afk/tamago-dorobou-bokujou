@@ -317,7 +317,7 @@ let coins=0, lv={spd:1,jmp:1,cap:1,hp:1}, dex=new Set(), farm=[], muted=false, u
 let state='play', T=0, camX=0, press=null, saveT=0, coinSndT=0, rewQueue=[];
 const parts=[];
 const nests=NESTS.map(([x,y])=>({x,y,r:Math.max(0,zoneAt(x)-1),v:srand()<.5?0:1,st:'egg',t:0}));
-const guards=GUARDS.map(g=>Object.assign({z:zoneAt(g.a),x:(g.a+g.b)/2,dir:srand()<.5?-1:1,react:0,rcd:0,hy:0,hvy:0,alert:0,ht:srand()*2},g));
+const guards=GUARDS.map(g=>Object.assign({z:zoneAt(g.a),x:(g.a+g.b)/2,dir:srand()<.5?-1:1,react:0,rcd:0,stun:0,hy:0,hvy:0,alert:0,ht:srand()*2},g));
 const input={pl:false,pr:false,kl:false,kr:false,jb:0};
 const animalsN=()=>farm.reduce((n,it)=>n+(it.k==='a'?1:0),0);
 const activeN=()=>farm.reduce((n,it)=>n+((it.k==='a'||!it.w)?1:0),0);
@@ -1181,6 +1181,10 @@ function update(dt){
  }
  // 見張り
  for(const g of guards){
+  if(g.stun>0){ g.stun-=dt; g.alert=0;
+   if(g.fly) g.hy=Math.min(0,g.hy+260*dt); // 気絶した飛行モンスターは地面へ落ちる
+   else { g.hvy+=GRAV*dt; g.hy+=g.hvy*dt; if(g.hy>0){g.hy=0;g.hvy=0;} }
+  } else {
   g.alert=carry&&Math.abs(g.x-cx)<(g.det||220)&&Math.abs(g.y-pb)<170?1:0;
   let chasing=false;
   if(g.chase&&carry&&Math.abs(g.x-cx)<g.det&&Math.abs(g.y-pb)<160){const tx=Math.min(g.b,Math.max(g.a,cx)); if(Math.abs(tx-g.x)>4){g.dir=tx>g.x?1:-1; g.x+=g.dir*g.cs*dt;} chasing=true;}
@@ -1191,9 +1195,19 @@ function update(dt){
    if(g.hop&&g.hy===0){g.ht-=dt; if(g.ht<=0){g.hvy=-340; g.ht=1.1+Math.random()*1.4;}}
    g.hvy+=GRAV*dt; g.hy+=g.hvy*dt; if(g.hy>0){g.hy=0;g.hvy=0;}
   }
+  }
   if(fade) continue;
-  if(Math.abs(g.x-cx)<(p.w/2+16*(g.sz||1))&&pb>g.y-44*(g.sz||1)+g.hy&&p.y<g.y+g.hy){
-   if(carry){ if(inv<=0) hurt(g.x,g.dmg||1); }
+  const gTop=g.y-44*(g.sz||1)+g.hy;
+  if(Math.abs(g.x-cx)<(p.w/2+16*(g.sz||1))&&pb>gTop&&p.y<g.y+g.hy){
+   if(p.vy>70&&pb-gTop<30){
+    // ふみつけ！モンスターが気絶して跳ねる
+    g.stun=g.kind==='dragon'?3:3.5; g.alert=0; g.react=0;
+    p.vy=-540; p.onGround=false; p.plat=null; inv=Math.max(inv,.35);
+    SFX.boing(); burst(g.x,gTop,10,['#ffe14d','#fff','#ffb74d']);
+    addTxt(g.x,gTop-26,'きぜつ!','#ffb300',20);
+   }
+   else if(g.stun>0){ /* 気絶中は当たっても安全 */ }
+   else if(carry){ if(inv<=0) hurt(g.x,g.dmg||1); }
    else if(g.rcd<=0){g.react=.6; g.rcd=1.2; if(!g.fly) g.hvy=-260; SFX.boing();}
   }
  }
@@ -1259,7 +1273,12 @@ function render(){
  }
  if(press){const it=press.it,yy=it.k==='e'?EGG_Y-17:it.y-20; ring(ctx,it.x,yy,30,press.t/.6,'#ff8a3d');}
  if(stand){const s=stand.s; ring(ctx,s.x+(s.k==='up'?0:12),s.y-(s.k==='up'?71:62),s.k==='up'?46:26,stand.t/1.0,s.k==='up'?'#ffb300':'#4caf50');}
- for(const g of guards) if(g.x>x0-40&&g.x<x1+40) drawGuard(ctx,g);
+ for(const g of guards) if(g.x>x0-40&&g.x<x1+40){
+   if(g.stun>0){ctx.save();ctx.translate(g.x,g.y+g.hy);ctx.rotate(Math.sin(T*9+g.a)*.07);ctx.translate(-g.x,-(g.y+g.hy));drawGuard(ctx,g);ctx.restore();
+    const top=g.y-48*(g.sz||1)+g.hy;
+    for(let i=0;i<3;i++){const a=T*5+i*Math.PI*2/3;ctx.fillStyle='#ffd21f';ctx.beginPath();ctx.arc(g.x+Math.cos(a)*20,top+Math.sin(a)*6,4,0,7);ctx.fill();}
+   } else drawGuard(ctx,g);
+  }
  drawPlayer(ctx);
  drawParts(ctx);
  ctx.restore();
